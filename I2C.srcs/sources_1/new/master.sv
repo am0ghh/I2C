@@ -54,17 +54,10 @@ module master(
         if (rst) begin
             count <= 6'b0;
             scl_out <= 1'b1;
-            sda_out <= 1'b1;
-            state <= IDLE;
-            addr_buf <= 7'b0;
-            bit_count <= 3'b0;
-            data_buf <= 8'b0;
-            
         end else if ((state != IDLE)) begin
             if (count == 6'd49) begin
                 count <= 6'b0;
                 scl_out <= ~scl_out;
-           
             //count += 6'b1;
             end else begin
                 count += 6'b1;
@@ -73,8 +66,15 @@ module master(
     end
     
     //state machine
-    always @(posedge clk) begin
+    always_ff @(posedge clk) begin
         //sda_out <= ~sda_out;
+        if (rst) begin
+            
+            state <= IDLE;
+            addr_buf <= 7'b0;
+            bit_count <= 3'b0;
+            data_buf <= 8'b0;
+        end
         if (!rst) begin
             if (state == IDLE) begin
                 //sda_out <= 1'b1;
@@ -158,6 +158,9 @@ module master(
                 end
                 
                 
+            end else if (state == ACK2) begin
+                
+            
             end
         end
 
