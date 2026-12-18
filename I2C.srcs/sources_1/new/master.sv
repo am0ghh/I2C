@@ -129,7 +129,7 @@ module master(
                 end
                 
             end else if (state == ACK1) begin
-                sda_out <= ack1;
+                ack1 <= sda_out;
                 if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
                     bit_count <= 1'b1;
                 end else if (bit_count == 1'b1) begin
@@ -141,7 +141,7 @@ module master(
                 end
                
             end else if (state == DATA) begin
-                if (!rw) begin //write -- PISO shift register
+                if (!rw) begin //write operation -- PISO shift register
                     //data_buf <= tx_data;
                     sda_out <= data_buf[7];
                     if ((!scl_out) && (count == 6'd25) && (bit_count  < 8)) begin
@@ -152,12 +152,18 @@ module master(
                         //count <= 0;
                         bit_count <= 0;
                     end
-                end else begin
-                    data_buf[0] <= sda;
-                
+                end else begin //read operation, SIPO shift register
+                    sda_out <= 1'b1;
+                    if (scl_out && (count == 6'd25) && (bit_count < 8)) begin
+                        data_buf <= {data_buf[6:0], sda};
+                        bit_count <= bit_count + 1'b1;
+                    end else if (bit_count == 8) begin
+                        state <= ACK2;
+                        //count <= 0;
+                        bit_count <= 0;
+                    end
+                        
                 end
-                
-                
             end else if (state == ACK2) begin
                 
             
