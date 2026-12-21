@@ -30,7 +30,8 @@ module master_tb;
     logic slave_sda_out = 1'b1;
     tri1 sda;
     tri1 scl;
-    logic addr_check = 1; //1 if address not received (false), 0 if address received (true)
+    logic addr_check = 1'b1; //1 if address not received (false), 0 if address received (true)
+    logic data_check = 1'b1; 
     reg [6:0] addr;
     reg [7:0] tx_data;
     reg [7:0] tx_buf;
@@ -55,9 +56,11 @@ module master_tb;
     task automatic check_data (input logic [7:0] expected, input logic [7:0] actual);
         begin
             if (expected !== actual) begin
-                $display("FAIL ADRESS CHECK: expected %b, got %b", expected, actual);
+                $display("FAIL DATA CHECK: expected %b, got %b, buffer %b", expected, actual, addr_buf);
+                data_check = 1'b1;
             end else if (expected === actual) begin
-                $display("PASS ADRESS CHECK: %b", actual);
+                $display("PASS DATA CHECK: %b", actual);
+                data_check = 1'b0;
             end
         end
    endtask
@@ -65,11 +68,11 @@ module master_tb;
    task automatic check_addr (input logic [6:0] expected, input logic [6:0] actual);
         begin
             if (expected !== actual) begin
-                $display("FAIL DATA CHECK: expected %b, got %b", expected, actual);
-                addr_check = 1;
+                $display("FAIL ADDR CHECK: expected %b, got %b", expected, actual);
+                addr_check = 1'b1;
             end else if (expected === actual) begin
-                $display("PASS DATA CHECK: %b", actual);
-                addr_check = 0;
+                $display("PASS ADDR CHECK: %b", actual);
+                addr_check = 1'b0;
             end
                 
         
@@ -91,24 +94,28 @@ module master_tb;
         #4000 rst = 0;
         start = 1'b1;
         
-        #4000;
-        //start = 1'b0;
+        
+       
         
         addr  = 7'b1010101;
         
         
         rw = 1'b0;
       
-        tx_data = 8'b10101010;
+        tx_data = 8'b00001111;
         
-        
+        //#4000
+        //start = 1'b0;
         
         
         wait (uut.state == uut.ADDR) begin
+            start <= 1'b0;
             repeat (7) begin
                 @(posedge scl);
                     addr_buf = addr_buf << 1;
                     addr_buf[0] = sda;
+                    $display("ADDR: %b, MASTER BUF: %b, MASTER OUT: %b, SLAVE OUT: %b, SDA: %b",
+         uut.addr, uut.addr_buf, uut.sda_out, slave_sda_out, sda);
             end
             
             check_addr(addr, addr_buf);
@@ -117,13 +124,16 @@ module master_tb;
         
         
         wait (uut.state == uut.ACK1) begin
+            $display("Entering ACK1: SCL=%b, ADDR_CHECK=%b, SLAVE_SDA_OUT=%b",
+         scl, addr_check, slave_sda_out);
             if (!scl) begin
                 slave_sda_out = addr_check;
-            end
-            
+                //slave_sda_out = (addr === addr_buf) ? 1'b0 : 1'b1;
+            end 
         end
-        wait (uut.state == uut.DATA) begin
         
+        wait (uut.state == uut.DATA) begin
+            slave_sda_out = 1'b1;
             if (!rw) begin //SIPO shift register
                 repeat (8) begin
                     @(posedge scl);
@@ -143,6 +153,15 @@ module master_tb;
                         
         end
         
+        wait (uut.state == uut.ACK2) begin
+            $display("Entering ACK2: SCL=%b, DATA_CHECK=%b, SLAVE_SDA_OUT=%b",
+         scl, data_check, slave_sda_out);
+            wait (!scl) begin
+                slave_sda_out = 1'b1;
+                //slave_sda_out = (addr === addr_buf) ? 1'b0 : 1'b1;
+            end 
+        
+        end
         
         
         /**if (uut.state == uut.ADDR) begin
@@ -154,7 +173,7 @@ module master_tb;
         end**/
         
         
-        //for later: test for address NACK!
+       
         
     end
     

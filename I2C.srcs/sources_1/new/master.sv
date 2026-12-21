@@ -35,16 +35,17 @@ module master(
     );
     
     logic [7:0] data_buf;
-    logic sda_out;
+    logic sda_out = 1'b1;
     logic scl_out;
     //reg Din;
     typedef enum {IDLE, START, ADDR, RW, ACK1, DATA, ACK2, STOP, RESET} states;
     states state; 
-    logic [2:0] bit_count;
+    logic [3:0] bit_count;
     //buffer register for address 
     logic [6:0] addr_buf;
     logic add_nack;
-    logic ack1;
+    logic ack1 = 1'b1;
+    logic ack2 = 1'b1;;
     
     
     //counter for SCL line, 40 MHz --> 400 kHz for I2C fast mode
@@ -90,6 +91,7 @@ module master(
                 if ((scl_out) && (!sda_out) && (count == 6'd25)) begin
                     //count <= 6'd0;
                     scl_out <= 1'b0;
+                    $display("Time: %0t, Loading address: %b, master buf: %b", $time, addr, addr_buf);
                     addr_buf <= addr[6:0];
                     state <= ADDR;
                     if (!rw) begin
@@ -129,14 +131,16 @@ module master(
                 end
                 
             end else if (state == ACK1) begin
-                ack1 <= sda_out;
+                ack1 <= sda;
                 if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
                     bit_count <= 1'b1;
                 end else if (bit_count == 1'b1) begin
                     if (ack1) begin
                         state <= IDLE;
+                        bit_count <= 1'b0;
                     end else begin
                         state <= DATA;
+                        bit_count <= 1'b0;
                     end
                 end
                
@@ -145,6 +149,7 @@ module master(
                     //data_buf <= tx_data;
                     sda_out <= data_buf[7];
                     if ((!scl_out) && (count == 6'd25) && (bit_count  < 8)) begin
+                        
                         data_buf <= data_buf << 1'b1;
                         bit_count <= bit_count + 1'b1;
                     end else if (bit_count == 8) begin
@@ -157,6 +162,7 @@ module master(
                     if (scl_out && (count == 6'd25) && (bit_count < 8)) begin
                         data_buf <= {data_buf[6:0], sda};
                         bit_count <= bit_count + 1'b1;
+                        $display("data buffer: %b, bit count: %b, sda: %b", data_buf, bit_count, sda);
                     end else if (bit_count == 8) begin
                         state <= ACK2;
                         //count <= 0;
@@ -165,7 +171,23 @@ module master(
                         
                 end
             end else if (state == ACK2) begin
+                ack2 <= sda;
+                if (!rw) begin //write operation
+                    sda_out <= 1'b1;
+                    if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
+                        bit_count <= 1'b1;
+                    end else if (bit_count == 1'b1) begin
+                        if (ack2) begin
+                            state <= IDLE;
+                        end else begin
+                            state <= STOP;
+                        end
+                    end
+                end
+            end else if (state == STOP) begin
                 
+            
+            
             
             end
         end
