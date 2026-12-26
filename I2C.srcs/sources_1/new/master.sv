@@ -34,7 +34,7 @@ module master(
     (* PULLUP = "TRUE" *) inout wire sda, scl
     );
     
-    logic [7:0] data_buf;
+    logic [7:0] data_buf = 7'b0000000;
     logic sda_out = 1'b1;
     logic scl_out;
     //reg Din;
@@ -121,7 +121,6 @@ module master(
             end else if (state == RW) begin
                 sda_out <= rw;
                 if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
-                  
                     bit_count <= 1'b1;
                     //bit_count <= 1'b1;
                 end else if (bit_count == 1) begin
@@ -159,36 +158,51 @@ module master(
                     end
                 end else begin //read operation, SIPO shift register
                     sda_out <= 1'b1;
-                    if (scl_out && (count == 6'd25) && (bit_count < 8)) begin
+                    if (!scl_out && (count == 6'd25) && (bit_count < 8)) begin
                         data_buf <= {data_buf[6:0], sda};
                         bit_count <= bit_count + 1'b1;
                         $display("data buffer: %b, bit count: %b, sda: %b", data_buf, bit_count, sda);
                     end else if (bit_count == 8) begin
+                        ack2 = 1'b0;
                         state <= ACK2;
                         //count <= 0;
-                        bit_count <= 0;
+                        bit_count <= 0; //--> testing to see if retaining original bit_count value allows us to generate ACK2 signal from master, nevermind this does not work
                     end
                         
                 end
             end else if (state == ACK2) begin
-                ack2 <= sda;
+                //ack2 <= sda;
                 if (!rw) begin //write operation
+                    ack2 <= sda;
                     sda_out <= 1'b1;
                     if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
                         bit_count <= 1'b1;
                     end else if (bit_count == 1'b1) begin
-                        if (ack2) begin
+                        if (ack2) begin //NACK
                             state <= IDLE;
-                        end else begin
+                        end else begin //ACK
                             state <= STOP;
                         end
+                        bit_count <= 1'b0;
                     end
+                end else begin //read operation
+                    sda_out <= ack2;
+                    if ((!scl_out) && (count == 6'd25) && (bit_count < 1)) begin
+                        bit_count <= 1'b1;
+                    end else if (bit_count == 1'b1) begin
+                        state <= STOP;
+                        bit_count <= 1'b0;
+                    end
+                
                 end
             end else if (state == STOP) begin
-                
-            
-            
-            
+                //sda_out <= 1'b0;
+                if ((scl_out) && (count == 6'd25)) begin
+                    sda_out <= 1'b1;
+                    state <= IDLE;
+                end else begin
+                    sda_out <= 1'b0;
+                end 
             end
         end
 

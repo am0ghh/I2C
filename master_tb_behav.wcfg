@@ -11,15 +11,26 @@
       </db_ref>
    </db_ref_list>
    <zoom_setting>
-      <ZoomStartTime time="0.000000 us"></ZoomStartTime>
-      <ZoomEndTime time="26.900001 us"></ZoomEndTime>
-      <Cursor1Time time="32.450000 us"></Cursor1Time>
+      <ZoomStartTime time="689.322500 us"></ZoomStartTime>
+      <ZoomEndTime time="741.882501 us"></ZoomEndTime>
+      <Cursor1Time time="703.462500 us"></Cursor1Time>
    </zoom_setting>
    <column_width_setting>
-      <NameColumnWidth column_width="127"></NameColumnWidth>
-      <ValueColumnWidth column_width="74"></ValueColumnWidth>
+      <NameColumnWidth column_width="192"></NameColumnWidth>
+      <ValueColumnWidth column_width="155"></ValueColumnWidth>
    </column_width_setting>
    <WVObjectSize size="15" />
+   <wave_markers>
+      <marker time="24662500" label="" />
+      <marker time="27162500" label="" />
+      <marker time="47162500" label="" />
+      <marker time="49662500" label="" />
+      <marker time="16512500" label="" />
+      <marker time="17762500" label="" />
+      <marker time="15262500" label="" />
+      <marker time="50887500" label="" />
+      <marker time="50262500" label="" />
+   </wave_markers>
    <wvobject fp_name="/master_tb/clk" type="logic">
       <obj_property name="ElementShortName">clk</obj_property>
       <obj_property name="ObjectShortName">clk</obj_property>
@@ -72,8 +83,8 @@
       <obj_property name="Radix">BINARYRADIX</obj_property>
    </wvobject>
    <wvobject fp_name="/master_tb/uut/bit_count" type="array">
-      <obj_property name="ElementShortName">bit_count[2:0]</obj_property>
-      <obj_property name="ObjectShortName">bit_count[2:0]</obj_property>
+      <obj_property name="ElementShortName">bit_count[3:0]</obj_property>
+      <obj_property name="ObjectShortName">bit_count[3:0]</obj_property>
    </wvobject>
    <wvobject fp_name="/master_tb/uut/state" type="array">
       <obj_property name="ElementShortName">state[31:0]</obj_property>
